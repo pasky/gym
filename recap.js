@@ -17,7 +17,7 @@ function visitTotals(s) {
       const n = movedReps(x, ex);
       if (ex.kind === 'hold') { o.holdS += n; continue; }
       o.reps += n;
-      if (x.w > 0) { o.kg += x.w * n; o.loadedReps += n; }
+      if (x.w > 0) { o.kg += x.w * (ex.loads || 1) * n; o.loadedReps += n; }
     }
   }
   return o;
@@ -29,39 +29,40 @@ function visitEnd(s) {
   const ats = s.items.flatMap(i => doneSets(i).map(x => x.at || 0)).filter(t => t >= s.start).sort((a, b) => a - b);
   let last = s.start;
   for (const t of ats) { if (t - last > 45 * 60e3) break; last = t; }
-  return last > s.start ? Math.min(s.end, last + 5 * 60e3) : s.end;
+  return last > s.start && s.end - last > 45 * 60e3 ? last + 5 * 60e3 : s.end;
 }
 const visitDur = s => (s.end ? visitEnd(s) : Date.now()) - s.start;
 
-// Per-exercise score for records and the strength index: estimated 1-rep max (Epley) for loaded
-// exercises, else best reps (bodyweight) or longest hold (seconds).
-function scoreKind(exId) {
-  if (exOf(exId).kind === 'hold') return 'hold';
-  return S.sessions.some(s => s.items.some(i => i.ex === exId && doneSets(i).some(x => x.w > 0))) ? 'e1rm' : 'reps';
-}
-function bestSet(sets, kind) {
+// Per-exercise score for records and the strength index. A visit's exercise is scored by its own
+// sets only (never by later history): estimated 1-rep max (Epley) if any set had added weight, else
+// best reps (bodyweight), or the longest hold. Records compare like with like (kg vs kg, reps vs reps).
+function exScore(sets, ex) {
+  const cat = ex.kind === 'hold' ? 'hold' : sets.some(x => x.w > 0 && minR(x) > 0) ? 'kg' : 'reps';
   let b = null;
   for (const x of sets) {
-    const r = minR(x) || 0, v = kind === 'e1rm' ? (x.w > 0 ? x.w * (1 + r / 30) : 0) : r;
-    if (v > 0 && (!b || v > b.v)) b = { v, x };
+    const r = minR(x) || 0, v = r <= 0 ? 0 : cat === 'kg' ? (x.w > 0 ? x.w * (1 + r / 30) : 0) : r;
+    if (v > 0 && (!b || v > b.v)) b = { v, x, cat };
   }
   return b;
 }
-const bestText = (b, kind) => kind === 'hold' ? `${repsText(b.x)} s` : kind === 'reps' ? `${repsText(b.x)} reps` : `${fmtN(b.x.w)} kg × ${repsText(b.x)}`;
+// an exercise's done sets in a visit (merging a duplicate item, e.g. a forgotten exercise added twice)
+const visitSets = (s, exId) => s.items.filter(i => i.ex === exId).flatMap(doneSets);
+const bestText = b => b.cat === 'hold' ? `${repsText(b.x)} s` : b.cat === 'reps' ? `${repsText(b.x)} reps` : `${fmtN(b.x.w)} kg × ${repsText(b.x)}`;
 
-// Strength index after each visit: for every exercise, its latest score relative to its first-ever
-// score, averaged over all exercises done so far, as % above the start.
+// Strength index after each visit: for every exercise (and kind of score), its latest score relative
+// to its first, averaged over all exercises done so far, as % above the start.
 function strengthSeries() {
-  const first = {}, latest = {}, kinds = {}, out = [];
+  const first = {}, latest = {}, out = [];
   for (const s of S.sessions.filter(x => x.end).sort((a, b) => a.start - b.start)) {
     let any = false;
-    for (const it of s.items) {
-      const k = kinds[it.ex] ||= scoreKind(it.ex), b = bestSet(doneSets(it), k);
+    for (const exId of new Set(s.items.map(i => i.ex))) {
+      const b = exScore(visitSets(s, exId), exOf(exId));
       if (!b) continue;
-      first[it.ex] ??= b.v; latest[it.ex] = b.v; any = true;
+      const k = exId + '|' + b.cat;
+      first[k] ??= b.v; latest[k] = b.v; any = true;
     }
-    const ids = Object.keys(first);
-    if (any && ids.length) out.push({ t: s.start, id: s.id, v: Math.round(1000 * (ids.reduce((a, e) => a + latest[e] / first[e], 0) / ids.length - 1)) / 10 });
+    const ks = Object.keys(first);
+    if (any) out.push({ t: s.start, id: s.id, v: Math.round(1000 * (ks.reduce((a, k) => a + latest[k] / first[k], 0) / ks.length - 1)) / 10 });
   }
   return out;
 }
@@ -73,28 +74,31 @@ function recapData(s) {
   const T = visitTotals(s), PT = prev.map(visitTotals);
   const recent = PT.slice(-4), avgKg = recent.length ? recent.reduce((a, x) => a + x.kg, 0) / recent.length : 0;
   const prs = [], fresh = [];
-  for (const it of s.items) {
-    const kind = scoreKind(it.ex), cur = bestSet(doneSets(it), kind);
+  for (const exId of new Set(s.items.map(i => i.ex))) {
+    const cur = exScore(visitSets(s, exId), exOf(exId));
     if (!cur) continue;
-    let before = null;
-    for (const p of prev) for (const pi of p.items) if (pi.ex === it.ex) {
-      const b = bestSet(doneSets(pi), kind);
-      if (b && (!before || b.v > before.v)) before = b;
+    let before = null, seen = false;
+    for (const p of prev) {
+      const b = exScore(visitSets(p, exId), exOf(exId));
+      if (!b) continue;
+      seen = true;
+      if (b.cat === cur.cat && (!before || b.v > before.v)) before = b;
     }
-    if (!before) fresh.push(it.ex);
-    else if (cur.v > before.v + 1e-9) prs.push({ ex: it.ex, kind, cur, before });
+    if (!seen) fresh.push(exId);
+    else if (!before || cur.v > before.v + 1e-9) prs.push({ ex: exId, cur, before });   // no before: first time with added weight
   }
   let on = 0, planned = 0;
   const nailed = [];
-  for (const it of s.items) {
+  for (const it of s.items) {   // skipped exercises count as missed sets
     const sets = doneSets(it), t = it.target;
-    if (!sets.length) continue;
     on += Math.min(t.sets, sets.filter(x => (minR(x) ?? 0) >= t.reps && (x.w ?? 0) >= (t.load ?? 0)).length);
     planned += t.sets;
-    if (hitTarget(sets, t)) nailed.push(it.ex);
+    if (sets.length && hitTarget(sets, t)) nailed.push(it.ex);
   }
+  // target raises from this visit's progression prompts (older log entries have no sid: anything
+  // until the next visit started)
   const nextStart = Math.min(Infinity, ...S.sessions.filter(x => x.start > s.start).map(x => x.start));
-  const raised = S.targetLog.filter(l => l.t >= s.start && l.t < nextStart && s.items.some(i => i.ex === l.ex)
+  const raised = S.targetLog.filter(l => ('sid' in l ? l.sid === s.id : l.t >= s.start && l.t < nextStart && s.items.some(i => i.ex === l.ex))
     && ['load', 'reps', 'sets'].includes(l.k) && (l.to ?? 0) > (l.from ?? 0));
   const mus = {};
   for (const it of s.items) {
@@ -105,7 +109,7 @@ function recapData(s) {
   }
   const upto = [...prev, s], weeks = new Set(upto.map(x => weekOf(x.start)));
   let streak = 0;
-  for (let w = weekOf(s.start); weeks.has(w); w = weekOf(w - 3 * 864e5)) streak++;
+  for (let w = weekOf(s.start); Number.isFinite(w) && weeks.has(w) && streak < 1000; w = weekOf(w - 3 * 864e5)) streak++;
   const d0 = new Date(s.start);
   const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
   const ser = strengthSeries(), si = ser.findIndex(p => p.id === s.id);
@@ -212,7 +216,7 @@ function vRecap(s) {
   if (badges.length) o += `<div class="badges">${badges.map(b => `<span class="chip hi">${b}</span>`).join('')}</div>`;
 
   if (d.prs.length || d.fresh.length) o += sec('🏆', d.prs.length ? `${d.prs.length} personal record${d.prs.length > 1 ? 's' : ''}` : 'New moves', `<ul class="prs">
-    ${d.prs.map(p => `<li><b>${name(p.ex)}</b> ${h(bestText(p.cur, p.kind))} <small>was ${h(bestText(p.before, p.kind))}${p.kind === 'e1rm' ? ` · est. 1RM +${Math.round(100 * (p.cur.v / p.before.v - 1))}%` : ''}</small></li>`).join('')}
+    ${d.prs.map(p => `<li><b>${name(p.ex)}</b> ${h(bestText(p.cur))} <small>${p.before ? `was ${h(bestText(p.before))}${p.cur.cat === 'kg' ? ` · est. 1RM +${Math.round(100 * (p.cur.v / p.before.v - 1))}%` : ''}` : 'first time with added weight'}</small></li>`).join('')}
     ${d.fresh.map(id => `<li>🆕 <b>${name(id)}</b> <small>first time: baseline set</small></li>`).join('')}</ul>`);
 
   if (d.planned) o += sec('🎯', `${d.on}/${d.planned} sets on target`, `<div class="tbar"><i style="width:${100 * d.on / d.planned}%"></i></div>
@@ -239,7 +243,7 @@ function vRecap(s) {
     <div class="climb"><small>🧗 The weights have travelled ${FUN.meters(d.lifeM)} up${C.top ? `, higher than ${C.top[1]} ${C.top[0]}` : ''}${C.crossed ? ' (passed today!)' : ''}.
       ${C.next ? `Next: ${C.next[1]} ${C.next[0]} at ${FUN.meters(C.next[2])}.` : ''}</small></div>`);
 
-  if (facts.length) o += sec('🤓', 'Meanwhile, in nerd units', `<ul class="facts">${facts.slice(0, 3).map(f => `<li>${h(f)}</li>`).join('')}</ul>`);
+  if (facts.length) o += sec('🤓', 'Meanwhile, in nerd units', `<small>(assuming the weight travels ~${REP_M} m per rep)</small><ul class="facts">${facts.slice(0, 3).map(f => `<li>${h(f)}</li>`).join('')}</ul>`);
 
   const groups = [...new Set(s.items.filter(i => doneSets(i).length).map(i => exOf(i.ex).group))].join(',');
   o += `<div class="commit"><code>${FUN.commit(s.id)} feat(${h(groups)}): ${T.sets} sets · ${h(FUN.kg(T.kg))}${d.prs.length ? ` · 🏆×${d.prs.length}` : ''}</code></div>`;

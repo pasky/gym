@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '2026-11-30.154450';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
+const APP_VERSION = '2026-11-30.155045';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
 // Gym log: state in localStorage (see store below), optionally synced to a GitHub repo (sync.js).
 // Exercises come from catalog.js.
 
@@ -70,11 +70,12 @@ const exOf = id => EX[id] || { id, name: id + ' (removed)', primary: [], seconda
 const groupName = id => CATALOG.groups.find(g => g.id === id)?.name || 'Other';
 const targetOf = exId => { const { u, ...o } = S.targets[exId] || {}; return { sets: 3, reps: 10, load: null, rest: 90, ...(EX[exId]?.target || {}), ...o }; };
 const hasOverride = exId => Object.keys(S.targets[exId] || {}).some(k => k !== 'u');
-function setTarget(exId, k, v) {
+// sid: the visit whose progression prompt raised it ('' = edited on the Targets tab), for the visit recap
+function setTarget(exId, k, v, sid = '') {
   const cur = targetOf(exId);
   if (cur[k] === v) return;
   S.targets[exId] = { ...(S.targets[exId] || {}), [k]: v, u: nextU(S.targets[exId]?.u) };
-  S.targetLog.push({ t: Date.now(), ex: exId, k, from: cur[k], to: v });
+  S.targetLog.push({ t: Date.now(), ex: exId, k, from: cur[k], to: v, sid });
 }
 // exercises bucketed by muscle group, in catalog order
 function byGroup() {
@@ -650,7 +651,7 @@ function vProgress() {
   o += `<div class="stats"><div><b>${FUN.kg(lifeKg)}</b><small>lifted all-time</small></div>
     <div><b>${life.reduce((a, x) => a + x.reps, 0).toLocaleString('en')}</b><small>reps</small></div>
     <div><b>${fmtN(Math.round(visits.reduce((a, s) => a + visitDur(s), 0) / 36e4) / 10)} h</b><small>in the gym</small></div></div>`;
-  if (L.next) o += `<div class="card"><small>${L.top ? `🌍 You've lifted ${L.top[1]} ${L.top[0]}. ` : ''}Next: ${L.next[1]} ${L.next[0]}, ${FUN.kg(L.next[2] - lifeKg)} to go.</small><div class="tbar"><i style="width:${L.pct}%"></i></div></div>`;
+  if (L.top || L.next) o += `<div class="card"><small>${L.top ? `🌍 You've lifted ${L.top[1]} ${L.top[0]}. ` : ''}${L.next ? `Next: ${L.next[1]} ${L.next[0]}, ${FUN.kg(L.next[2] - lifeKg)} to go.` : 'That was the top of the ladder. Legend.'}</small><div class="tbar"><i style="width:${L.pct}%"></i></div></div>`;
   const ser = strengthSeries();
   if (ser.length > 1) o += `<h2>Strength index</h2><div class="card"><b>${ser.at(-1).v >= 0 ? '+' : ''}${ser.at(-1).v}%</b> <small>since ${fmtD(ser[0].t)}</small>
     ${chart(ser, '%')}<small class="muted">Each exercise's estimated 1-rep max (or best reps / longest hold) relative to its first log, averaged over all exercises you've done.</small></div>`;
@@ -868,7 +869,7 @@ const actions = {
   apply: b => {
     const s = cur(), it = s.items[+b.dataset.i];
     for (const [k, v] of Object.entries(JSON.parse(b.dataset.set))) {
-      if (EX[it.ex]) setTarget(it.ex, k, v);
+      if (EX[it.ex]) setTarget(it.ex, k, v, s.id);
       if (!s.end) it.target[k] = v;
     }
     save(); rerender(); toast('Target updated');
@@ -985,6 +986,9 @@ document.addEventListener('change', e => {
       : Number.isInteger(v) && v >= (k === 'rest' ? 0 : 1) && v <= { sets: 20, reps: 999, rest: 900 }[k];
     if (!ok) { toast(k === 'load' ? 'Enter a weight in kg (or leave empty)' : `Enter a whole number for ${k}`); rerender(); return; }
     setTarget(el.dataset.ex, k, v); save(); toast('Target saved');
+  } else if (el.dataset.f === 'set' && cur()?.end) {
+    const r = $('#recap');
+    if (r) r.outerHTML = vRecap(cur());
   } else if (el.id === 'addex' && el.value) {
     const s = cur(), ex = exOf(el.value);
     s.items.push(mkItem(ex.id));

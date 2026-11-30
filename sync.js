@@ -167,6 +167,6 @@ function sanitizeState(x) {
   out.targets = idMap(x.targets, v => (isObj(v) ? sanitizeTarget(v) : undefined));
   out.notes = idMap(x.notes, v => (typeof v === 'string' ? { t: strOr(v), u: 0 } : isObj(v) ? { t: strOr(v.t), u: numOr(v.u, 0) } : undefined));
   out.targetLog = (Array.isArray(x.targetLog) ? x.targetLog : []).filter(l => isObj(l) && ID_RE.test(l.ex) && ['sets', 'reps', 'load', 'rest'].includes(l.k) && numOr(l.t) !== null)
-    .map(l => ({ t: l.t, ex: l.ex, k: l.k, from: numOr(l.from), to: numOr(l.to) }));
+    .map(l => ({ t: l.t, ex: l.ex, k: l.k, from: numOr(l.from), to: numOr(l.to), ...(typeof l.sid === 'string' ? { sid: l.sid } : {}) }));
   return out;
 }

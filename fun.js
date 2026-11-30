@@ -30,7 +30,7 @@ window.FUN = (() => {
     ['🦫', 'capybara', 'capybaras', 50], ['🐧', 'emperor penguin', 'emperor penguins', 30], ['🐕', 'golden retriever', 'golden retrievers', 30],
     ['🎹', 'concert grand piano', 'concert grand pianos', 480], ['🚗', 'Škoda Octavia', 'Škoda Octavias', 1350], ['🏎️', 'Formula 1 car', 'Formula 1 cars', 800],
     ['🛻', 'Tesla Cybertruck', 'Tesla Cybertrucks', 3100], ['🚋', 'Prague T3 tram', 'Prague T3 trams', 16000], ['🚌', 'London double-decker', 'London double-deckers', 12000],
-    ['🗿', "Michelangelo's David", "Michelangelo's Davids", 5660], ['🪨', 'Rosetta Stone', 'Rosetta Stones', 760], ['🔔', 'Big Ben (just the bell)', 'Big Ben bells', 13700],
+    ['🗿', "Michelangelo's David", "Michelangelo's Davids", 5560], ['🪨', 'Rosetta Stone', 'Rosetta Stones', 760], ['🔔', 'Big Ben (just the bell)', 'Big Ben bells', 13700],
     ['🍺', '50 L keg of Pilsner', '50 L kegs of Pilsner', 63], ['🧀', 'wheel of Parmigiano', 'wheels of Parmigiano', 40], ['🤼', 'sumo wrestler', 'sumo wrestlers', 150],
     ['📦', 'empty shipping container', 'empty shipping containers', 2300], ['🌕', "pile of all the Moon rock Apollo brought back", "piles of all the Apollo Moon rock", 382],
     // tech
@@ -50,7 +50,7 @@ window.FUN = (() => {
   const LADDER = [
     ['🐼', 'a giant panda', 100], ['🤖', 'an NVIDIA DGX H100', 130], ['🌕', 'all the Moon rock Apollo brought back', 382], ['🎹', 'a concert grand piano', 480],
     ['🪨', 'the Rosetta Stone', 760], ['🛸', 'Voyager 1', 825], ['💽', 'an IBM 350 RAMAC disk', 1000], ['🚗', 'a Škoda Octavia', 1350], ['🦏', 'a white rhino', 2300],
-    ['🛻', 'a Tesla Cybertruck', 3100], ['🧮', 'a Cray-1 supercomputer', 5500], ['🗿', "Michelangelo's David", 5660], ['🐘', 'an African elephant', 6000],
+    ['🛻', 'a Tesla Cybertruck', 3100], ['🧮', 'a Cray-1 supercomputer', 5500], ['🗿', "Michelangelo's David", 5560], ['🐘', 'an African elephant', 6000],
     ['🦖', 'a T. rex', 8000], ['🔭', 'the Hubble Space Telescope', 11100], ['🔔', 'the Big Ben bell', 13700], ['🚋', 'a Prague T3 tram', 16000],
     ['🖥️', 'ENIAC', 27000], ['🐋', 'a humpback whale', 30000], ['✈️', 'an (empty) Boeing 737', 41000], ['🚀', 'a Space Shuttle orbiter', 78000],
     ['🐳', 'a blue whale', 150000], ['🗽', 'the Statue of Liberty', 204000], ['🛰️', 'the International Space Station', 420000],
@@ -58,7 +58,7 @@ window.FUN = (() => {
   ];
   // heights in metres (sorted), for vertical travel
   const HEIGHTS = [
-    ['🗼', 'Petřín Lookout Tower', 63.5], ['🔔', 'Big Ben', 96], ['🗽', 'the Statue of Liberty (with pedestal)', 93], ['📡', 'Žižkov TV Tower', 216],
+    ['🗼', 'Petřín Lookout Tower', 63.5], ['🕰️', 'Elizabeth Tower (Big Ben)', 96], ['🗽', 'the Statue of Liberty (with pedestal)', 93], ['📡', 'Žižkov TV Tower', 216],
     ['🗼', 'the Eiffel Tower', 330], ['🏙️', 'the Empire State Building', 443], ['🏙️', 'the Burj Khalifa', 828], ['⛰️', 'Sněžka', 1603],
     ['🏔️', 'Mont Blanc', 4806], ['🏔️', 'Kilimanjaro', 5895], ['🏔️', 'Mount Everest', 8849], ['✈️', 'airliner cruising altitude', 11000],
     ['🎈', 'the highest weather balloons', 40000], ['🌌', 'the Kármán line (space!)', 100000], ['🛰️', 'the ISS orbit', 408000],
@@ -102,7 +102,7 @@ window.FUN = (() => {
       () => E > 0 && `🍌 Your lifting work (≈ ${count(E / 1000)} kJ) could launch a banana ${meters(E / (0.12 * 9.81))} straight up.`,
       () => { const hgt = E / (4.5 * 9.81), t = tallest(hgt); return t && `🐈 …or hoist a cat ${meters(hgt)} up — past ${t[1]} ${t[0]}.`; },
       () => E > 0 && `🤖 That's the energy of ≈ ${count(E / 1224)} ChatGPT prompts (at 0.34 Wh each). Your reps were more useful.`,
-      () => E > 0 && `🔍 ≈ ${count(E / 1080)} Google searches' worth of energy (Google's own 0.3 Wh figure).`,
+      () => E > 0 && `🔍 ≈ ${count(E / 1080)} Google searches' worth of energy (Google's own 2009 figure, 0.3 Wh).`,
       () => E > 0 && `🍓 Enough to run a Raspberry Pi 4 for ${span(E / 3)}.`,
       () => E > 0 && `🔥 Or an H100 at full 700 W for ${span(E / 700)}. Training GPT-5 on you: not yet viable.`,
       () => E > 0 && `🧊 At the Landauer limit, that energy could erase ${count(E / (1.380649e-23 * 300 * Math.LN2) / 8 / 1e24)} yottabytes. Physics is wild.`,
