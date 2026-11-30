@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '2026-11-30.155045';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
+const APP_VERSION = '2026-11-30.161516';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
 // Gym log: state in localStorage (see store below), optionally synced to a GitHub repo (sync.js).
 // Exercises come from catalog.js.
 
@@ -481,7 +481,7 @@ const chips = arr => arr.map(m => `<span class="chip">${h(m)}</span>`).join('');
 // the headline doesn't advertise a lighter weight than the one you're about to lift
 function targetText(ex, t, w = t.load) {
   const bits = [`${t.sets} × ${t.reps}${ex.kind === 'hold' ? ' s' : ''}${ex.perSide ? ' /side' : ''}`];
-  if (w) bits.push(`${fmtN(w)} kg`); else if (ex.loadType === 'bw') bits.push('bodyweight');
+  if (w) bits.push(`${fmtN(w)} kg${ex.loads > 1 ? ' each' : ''}`); else if (ex.loadType === 'bw') bits.push('bodyweight');
   if (t.rest) bits.push(`rest ${t.rest} s`);
   return bits.join(' · ');
 }
@@ -581,7 +581,7 @@ function itemCard(s, it, i) {
     ${lp ? `<div class="last">Last (${fmtDs(lp.s.start)}): ${h(fmtSets(lp.sets, ex))}${w0 !== t.load ? ` <small>(target ${t.load ? fmtN(t.load) + ' kg' : 'bodyweight'})</small>` : ''}</div>` : ''}
     ${ln && !live ? `<div class="last">📝 <i>${h(ln.note)}</i> <small>(${fmtDs(ln.at)})</small></div>` : ''}
     ${sug}${ssHint}
-    <div class="sets"><div class="set hdr ${sides ? 'sides' : ''}"><span></span><small>kg</small>${sides ? `<small>L ${unit}</small><small>R ${unit}</small>` : `<small>${unit}</small>`}<span></span></div>${rows}</div>
+    <div class="sets"><div class="set hdr ${sides ? 'sides' : ''}"><span></span><small>${ex.loads > 1 ? 'kg each' : 'kg'}</small>${sides ? `<small>L ${unit}</small><small>R ${unit}</small>` : `<small>${unit}</small>`}<span></span></div>${rows}</div>
     <div class="row tools">
       <span><button class="btn sm ghost" data-a="addset" data-i="${i}">+ set</button>
       <button class="btn sm ghost" data-a="rmset" data-i="${i}">− set</button>

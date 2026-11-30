@@ -9,7 +9,8 @@
 //   kind: 'reps' | 'hold' (hold => the "reps" number is seconds)
 //   perSide: reps/holds are per side
 //   loadType: 'kg' (external load), 'bw' (bodyweight, optional added kg), 'none'
-//   loads: weights moved per rep when the logged kg is per hand (2 = a dumbbell in each hand); for kg-lifted totals only
+//   loads: dumbbells held (2 = one in each hand). Logged kg is always ONE dumbbell (the number printed on it);
+//          the app labels it 'kg each' and counts all of them in kg-lifted totals
 //   step: default progression increment (kg, or seconds for holds)
 //   primary/secondary: atomic muscle names (reuse existing spellings; they're aggregated in the balance view)
 //   breath: breathing cue (rule: exhale on the effort, inhale on the way back; keep breathing in holds)
@@ -65,7 +66,7 @@ window.CATALOG = {
     },
     {
       id: 'curl-to-press', group: 'push', target: { sets: 3, reps: 8, load: 6, rest: 90 },
-      name: 'Biceps curl into shoulder press', detail: 'Dumbbells, weight is per hand',
+      name: 'Biceps curl into shoulder press', detail: 'Two dumbbells',
       img: 'img/ex/curl-to-press.jpg', kind: 'reps', perSide: false, loadType: 'kg', loads: 2, step: 1,
       primary: ['Biceps', 'Front delts', 'Side delts', 'Triceps'], secondary: ['Upper traps', 'Serratus', 'Core'],
       sheet: 'Biceps, shoulders',
@@ -154,7 +155,7 @@ window.CATALOG = {
     // ---- added 2026-11-03 ----
     {
       id: 'deficit-reverse-lunge', group: 'legs', target: { sets: 3, reps: 8, load: 7, rest: 90 },
-      name: 'Reverse lunge from step', detail: 'Stand on a low aerobic step, step back down to the floor; dumbbells, weight is per hand',
+      name: 'Reverse lunge from step', detail: 'Stand on a low aerobic step, step back down to the floor; a dumbbell in each hand',
       img: 'img/ex/stepper-reverse-lunge.jpg', kind: 'reps', perSide: true, loadType: 'kg', loads: 2, step: 1,
       primary: ['Quads', 'Glutes'], secondary: ['Adductors', 'Hamstrings', 'Glute med', 'Core'],
       breath: 'Inhale as you step back and lower · exhale as you drive back up onto the step.',
@@ -195,7 +196,7 @@ window.CATALOG = {
     {
       id: 'lateral-raise', group: 'push', target: { sets: 3, reps: 10, load: 4, rest: 60 },
       name: 'Lateral raise', detail: 'Dumbbells, weight is per hand',
-      img: 'img/ex/lateral-raise.jpg', kind: 'reps', perSide: false, loadType: 'kg', loads: 2, step: 1,
+      img: 'img/ex/lateral-raise.jpg', kind: 'reps', perSide: false, loadType: 'kg', step: 1,
       primary: ['Side delts'], secondary: ['Front delts', 'Upper traps', 'Serratus'],
       breath: 'Exhale as you raise the arms · inhale as you lower.',
       tips: ['Slight bend in the elbows; lead with the elbows, not the hands.', 'Stop at shoulder height.', 'Don\'t shrug or swing; lower slowly.'],
