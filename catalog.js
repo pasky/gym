@@ -195,8 +195,8 @@ window.CATALOG = {
     },
     {
       id: 'lateral-raise', group: 'push', target: { sets: 3, reps: 10, load: 4, rest: 60 },
-      name: 'Lateral raise', detail: 'Dumbbells, weight is per hand',
-      img: 'img/ex/lateral-raise.jpg', kind: 'reps', perSide: false, loadType: 'kg', step: 1,
+      name: 'Lateral raise', detail: 'A dumbbell in each hand',
+      img: 'img/ex/lateral-raise.jpg', kind: 'reps', perSide: false, loadType: 'kg', loads: 2, step: 1,
       primary: ['Side delts'], secondary: ['Front delts', 'Upper traps', 'Serratus'],
       breath: 'Exhale as you raise the arms · inhale as you lower.',
       tips: ['Slight bend in the elbows; lead with the elbows, not the hands.', 'Stop at shoulder height.', 'Don\'t shrug or swing; lower slowly.'],
