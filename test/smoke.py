@@ -43,6 +43,8 @@ try:
             pg.click(f'[data-a=tick][data-i="{i}"][data-j="0"]')
         pg.screenshot(path='/tmp/gym-session.png', full_page=True)
         pg.click('[data-a=finish]')
+        pg.wait_for_selector('#recap')
+        rc = pg.inner_text('#recap'); assert 'kg lifted' in rc and '🆕' in rc and 'Visit #1' in rc, rc
         pg.screenshot(path='/tmp/gym-finished.png', full_page=True)
 
         # age it, then visit 2 should suggest progression for the step-up
@@ -57,6 +59,11 @@ try:
             pg.click(f'[data-a=tick][data-i="0"][data-j="{j}"]')
         pg.click('[data-a=finish]')
         print('targets:', state(pg)['targets'])
+        rc = pg.inner_text('#recap'); assert '1 personal record' in rc and 'Goblet step-up 10 kg' in rc and 'Visit #2' in rc, rc
+        pg.click('[data-a=reroll]'); pg.click('[data-a=reroll]')
+        # the recap stays on the visit: reopen it from the history list
+        pg.goto(URL); pg.click('.list a >> nth=0'); pg.wait_for_selector('#recap')
+        assert '1 personal record' in pg.inner_text('#recap')
         tg = state(pg)['targets']; assert tg['goblet-step-up']['load'] == 10 and set(tg) == {'goblet-step-up'}, tg
 
         # went heavier than the target: prompt names the weight, and bumping reps carries it into the target

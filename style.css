@@ -140,3 +140,43 @@ details li { margin: .3rem 0; }
 .qr svg { display: block; width: 100%; height: auto; }
 .update { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30;
   background: #ffd65a; color: #4a3a00; border: 0; border-radius: 99px; padding: .6rem 1rem; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+
+/* visit recap */
+.recap { background: linear-gradient(160deg, #0f4d2e, #1f7a4a 60%, #2c8f5c); color: #fff; padding: 1rem; }
+.recap small, .recap .muted { color: #cfe6d8; }
+.recap .hype { font-size: .95rem; font-weight: 700; letter-spacing: .02em; color: #ffd65a; }
+.recap .bigkg { font-size: 1.1rem; margin-top: .2rem; }
+.recap .bigkg b { font-size: 2.6rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.recap .herocmp { font-size: 1.15rem; font-weight: 600; margin: .1rem 0 .6rem; }
+.recap .rstats { display: flex; gap: .4rem; }
+.recap .rstats div { flex: 1; background: rgba(255,255,255,.12); border-radius: 10px; padding: .4rem; text-align: center; }
+.recap .rstats b { display: block; font-size: 1.3rem; }
+.recap .rcmp { margin-top: .5rem; font-size: .9rem; }
+.recap .up { color: #9cf0b9; } .recap .down { color: #ffb4ad; }
+.recap .badges { margin-top: .4rem; }
+.recap .rsec { margin-top: .8rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.16); }
+.recap .rt { font-weight: 700; margin-bottom: .3rem; }
+.recap ul { margin: .2rem 0; padding-left: 1.1rem; }
+.recap li { margin: .25rem 0; }
+.recap .prs { list-style: none; padding: 0; }
+.recap .prs small { display: block; }
+.recap .facts { font-size: .92rem; }
+.tbar { height: .55rem; background: rgba(127,127,127,.25); border-radius: 99px; overflow: hidden; margin: .35rem 0; }
+.tbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd65a, #ff8a3d); border-radius: 99px; min-width: 3px; }
+.recap .milestone { background: #ffd65a; color: #4a3a00; border-radius: 10px; padding: .45rem .6rem; font-weight: 700; margin: .3rem 0; }
+.recap .climb { margin-top: .4rem; }
+.recap .body { width: 100%; max-width: 360px; display: block; margin: .2rem auto; }
+.recap .body text { font-size: 7px; fill: #cfe6d8; }
+.recap .body .m { stroke: rgba(15,77,46,.5); stroke-width: .4; }
+.recap .mlist b { color: #fff; }
+.recap .spark { width: 100%; height: auto; margin-top: .3rem; }
+.recap .spark polyline { fill: none; stroke: #ffd65a; stroke-width: 2.5; }
+.recap .spark circle { fill: #ffd65a; }
+.recap .spark line { stroke: rgba(255,255,255,.25); stroke-dasharray: 3 3; }
+.recap .commit { margin-top: .8rem; font-size: .78rem; opacity: .8; overflow-wrap: anywhere; }
+.recap .commit code { font-family: ui-monospace, Menlo, monospace; }
+.recap .nextup { margin-top: .6rem; }
+.recap .btn.ghost { color: #fff; border-color: rgba(255,255,255,.4); margin-top: .7rem; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.confetti i { position: absolute; top: -2rem; font-style: normal; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(var(--rot)); opacity: .85; } }

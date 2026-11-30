@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '2026-11-23.130635';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
+const APP_VERSION = '2026-11-30.154450';   // stamped by .githooks/pre-commit; compared with the server's copy to detect stale caches
 // Gym log: state in localStorage (see store below), optionally synced to a GitHub repo (sync.js).
 // Exercises come from catalog.js.
 
@@ -497,7 +497,8 @@ function vHome() {
   o += `<h2>${VIEW ? 'Visits' : 'Past visits'}</h2>`;
   o += past.length ? `<div class="list">${past.slice(0, 30).map(s => {
     const n = s.items.reduce((a, i) => a + doneSets(i).length, 0);
-    return `<a href="#/s/${s.id}"><span>${fmtD(s.start)}</span><b>${h(sessName(s))}</b><small>${n} sets · ${s.end ? dur(s.end - s.start) : 'in progress'}</small></a>`;
+    const kg = s.end ? visitTotals(s).kg : 0;
+    return `<a href="#/s/${s.id}"><span>${fmtD(s.start)}</span><b>${h(sessName(s))}</b><small>${n} sets${kg ? ` · ${FUN.kg(kg)}` : ''} · ${s.end ? dur(visitDur(s)) : 'in progress'}</small></a>`;
   }).join('')}</div>` : '<p class="muted">Nothing yet.</p>';
   if (VIEW) o += `<h2>Muscle groups</h2>` + vPicker(null);
   return o;
@@ -527,7 +528,8 @@ function vSession(id) {
   const s = sess(id);
   if (!s) return '<p>Session not found.</p>';
   const live = !s.end && !VIEW;
-  let o = `<div class="shead"><h1>${h(sessName(s))}</h1><small>${fmtD(s.start)} · ${fmtT(s.start)}${s.end ? '–' + fmtT(s.end) + ' · ' + dur(s.end - s.start) : ' · <span id="elapsed"></span>'}</small></div>`;
+  let o = `<div class="shead"><h1>${h(sessName(s))}</h1><small>${fmtD(s.start)} · ${fmtT(s.start)}${s.end ? '–' + fmtT(visitEnd(s)) + ' · ' + dur(visitDur(s)) : ' · <span id="elapsed"></span>'}</small></div>`;
+  if (s.end) o += vRecap(s);
   s.items.forEach((it, i) => { o += itemCard(s, it, i); });
   if (!s.items.length) o += '<p class="muted">Pick your first exercise below.</p>';
   if (live) o += `<h2>${s.items.length ? 'Next exercise' : 'Exercises'}</h2>` + vPicker(s);
@@ -644,6 +646,14 @@ function vProgress() {
     <div><b>${visits.filter(s => s.start > weekAgo).length}</b><small>last 7 days</small></div>
     <div><b>${visits.filter(s => s.start > monthAgo).length}</b><small>last 30 days</small></div></div>`;
   if (!rows.length) return o + '<p class="muted">No logged sets yet.</p>';
+  const life = visits.map(visitTotals), lifeKg = life.reduce((a, x) => a + x.kg, 0), L = FUN.ladder(0, lifeKg);
+  o += `<div class="stats"><div><b>${FUN.kg(lifeKg)}</b><small>lifted all-time</small></div>
+    <div><b>${life.reduce((a, x) => a + x.reps, 0).toLocaleString('en')}</b><small>reps</small></div>
+    <div><b>${fmtN(Math.round(visits.reduce((a, s) => a + visitDur(s), 0) / 36e4) / 10)} h</b><small>in the gym</small></div></div>`;
+  if (L.next) o += `<div class="card"><small>${L.top ? `🌍 You've lifted ${L.top[1]} ${L.top[0]}. ` : ''}Next: ${L.next[1]} ${L.next[0]}, ${FUN.kg(L.next[2] - lifeKg)} to go.</small><div class="tbar"><i style="width:${L.pct}%"></i></div></div>`;
+  const ser = strengthSeries();
+  if (ser.length > 1) o += `<h2>Strength index</h2><div class="card"><b>${ser.at(-1).v >= 0 ? '+' : ''}${ser.at(-1).v}%</b> <small>since ${fmtD(ser[0].t)}</small>
+    ${chart(ser, '%')}<small class="muted">Each exercise's estimated 1-rep max (or best reps / longest hold) relative to its first log, averaged over all exercises you've done.</small></div>`;
   o += vBalance();
   o += '<div class="list">';
   for (const { ex, hist } of rows) {
@@ -760,7 +770,7 @@ function validateBackup(d) {
 }
 
 // ---------- router ----------
-let elapsedIv, pendingScroll = null;
+let elapsedIv, pendingScroll = null, celebrateId = null;
 function render() {
   const parts = (location.hash || '#/').slice(2).split('/');
   if (parts[0] === 'connect') { connectFromHash(parts.slice(1)); return; }
@@ -780,6 +790,7 @@ function render() {
     <button class="btn sm ghost" data-a="view-copy" data-ro>Copy into my browser</button>
     <button class="btn sm ghost" data-a="view-exit" data-ro>Exit</button></div></div>` + html;
   main.innerHTML = html;
+  if (celebrateId && celebrateId === sid) { celebrateId = null; celebrate(); }
   document.body.classList.toggle('ro', !!VIEW);
   if (VIEW) main.querySelectorAll('input, textarea, select, button').forEach(el => { if (!el.hasAttribute('data-ro')) el.disabled = true; });
   syncBadge();
@@ -873,7 +884,8 @@ const actions = {
     const open = s.items.flatMap(i => i.sets).filter(x => !x.done).length;
     if (open && !confirm(`${open} set(s) not ticked. They won't count. Finish anyway?`)) return;
     s.end = Date.now(); S.active = null; rest = null; tickRest();
-    save(); syncNow(true); scrollTo(0, 0); render(); toast('Visit saved. Nice work!');
+    celebrateId = s.id; recapRoll = 0;
+    save(); syncNow(true); scrollTo(0, 0); render(); toast('Visit saved 💾');
   },
   del: () => {
     const s = cur();
@@ -882,6 +894,7 @@ const actions = {
     deleteSession(s);
     save(); go('#/');
   },
+  reroll: () => { recapRoll++; rerender(); },
   'sync-now': () => { SY.err = null; syncNow(); },
   disconnect: () => {
     if (!confirm(`Stop syncing with ${repoPath(SY.cfg)}? Your data stays in this browser and on GitHub.`)) return;
